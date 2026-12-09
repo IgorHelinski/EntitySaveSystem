@@ -14,5 +14,12 @@ public class SaveController : MonoBehaviour
         {
             SaveSystem.Load("quicksave");
         }
+
+        if (Input.GetKeyDown(KeyCode.F7)) // toggle allow Debug.Log()
+        {
+            bool toggleValue = !SaveSystem.Debug.GetAllowDebugLog();
+            SaveSystem.Debug.SetAllowDebugLog(toggleValue);
+            Debug.Log($"SaveSystem AllowDebugLog: {toggleValue}");
+        }
     }
 }
