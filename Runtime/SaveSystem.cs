@@ -1,10 +1,8 @@
-using Newtonsoft.Json;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using UnityEngine;
 
 namespace Zirael.SaveSystem
 {
@@ -99,66 +97,6 @@ namespace Zirael.SaveSystem
             int index = entity.GetSaveables().IndexOf(saveComp);
             return $"{entity.ID}/{saveComp.GetType().Name}[{index}]/{variable.GetName()}";
         }
-
-        //public static void ParseVariablePath(string variablePath, out GameEntity entity, out ISave saveComp, out SaveVariableBase variable)
-        //{
-        //    entity = null;
-        //    saveComp = null;
-        //    variable = null;
-
-        //    if (string.IsNullOrEmpty(variablePath))
-        //        return;
-
-        //    // Format: "{entity.ID}/{TypeName}[{index}]/{variableName}"
-        //    string[] parts = variablePath.Split(new[] { '/' }, 3);
-        //    if (parts.Length != 3)
-        //        return;
-
-        //    string entityId = parts[0];
-        //    string compPart = parts[1];
-        //    string variableName = parts[2];
-
-        //    // Parse "TypeName[index]"
-        //    int open = compPart.IndexOf('[');
-        //    int close = compPart.LastIndexOf(']');
-        //    if (open <= 0 || close != compPart.Length - 1 || close <= open + 1)
-        //        return;
-
-        //    string typeName = compPart.Substring(0, open);
-        //    if (!int.TryParse(compPart.Substring(open + 1, close - open - 1), out int index))
-        //        return;
-
-        //    GameEntity foundEntity = GetGameEntityById(entityId);
-        //    if (foundEntity == null)
-        //        return;
-
-        //    List<ISave> saveables = foundEntity.GetSaveables();
-        //    if (index < 0 || index >= saveables.Count)
-        //        return;
-
-        //    ISave foundComp = saveables[index];
-
-        //    if (foundComp.GetType().Name != typeName)
-        //        return;
-
-        //    // ASSUMPTION: the component exposes its variables (adjust to your API)
-        //    SaveVariableBase foundVariable = null;
-        //    foreach (var v in foundComp.GetVariables())
-        //    {
-        //        if (v.GetName() == variableName)
-        //        {
-        //            foundVariable = v;
-        //            break;
-        //        }
-        //    }
-
-        //    if (foundVariable == null)
-        //        return;
-
-        //    entity = foundEntity;
-        //    saveComp = foundComp;
-        //    variable = foundVariable;
-        //}
 
         static List<SaveData> GatherSaveDataFromEntities()
         {
