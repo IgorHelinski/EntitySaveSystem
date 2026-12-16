@@ -1,7 +1,7 @@
 {
-  "name": "com.Zirael.EntitySaveSystem",
+  "name": "com.zirael.entitysavesystem",
   "version": "1.0.0",
   "displayName": "Entity Save System",
   "description": "An entity based save system for Unity",
-  "unity": "6000.3.11f1"
+  "unity": "6000.3"
 }
