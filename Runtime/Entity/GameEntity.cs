@@ -6,11 +6,12 @@ using System.Reflection;
 
 #if UNITY_EDITOR
 using UnityEditor;
+using UnityEditor.SceneManagement;
 #endif
 
 namespace Zirael.SaveSystem
 {
-    [ExecuteAlways]
+    [DisallowMultipleComponent]
     public class GameEntity : MonoBehaviour
     {
         [Header("ID Settings")]
@@ -35,12 +36,27 @@ namespace Zirael.SaveSystem
         readonly Dictionary<ISave, List<MemberAccessor>> accessors = new Dictionary<ISave, List<MemberAccessor>>();
         const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        // Register for GatherEntities event when saving/loading data
-        GameEntity GetEntity() => this;
-        void OnEnable() => SaveSystem.OnGatherEntities += GetEntity;
-        void OnDisable() => SaveSystem.OnGatherEntities -= GetEntity;
+        // entities that have been awakened and not yet destroyed
+        static readonly HashSet<GameEntity> alive = new HashSet<GameEntity>();
 
-        public SaveData SaveState()
+        GameEntity GetEntity() => this;
+
+        void Awake()
+        {
+            EnsureRuntimeID();
+            alive.Add(this);
+
+            SaveSystem.OnGatherEntities -= GetEntity;
+            SaveSystem.OnGatherEntities += GetEntity;
+        }
+
+        void OnDestroy()
+        {
+            alive.Remove(this);
+            SaveSystem.OnGatherEntities -= GetEntity;
+        }
+
+        internal SaveData SaveState()
         {
             RemoveDestroyed();
 
@@ -64,7 +80,7 @@ namespace Zirael.SaveSystem
             return new SaveData { GameEntityID = ID, SaveVariables = saveVariables };
         }
 
-        public void LoadState(SaveData data)
+        internal void LoadState(SaveData data)
         {
             RemoveDestroyed();
 
@@ -73,7 +89,7 @@ namespace Zirael.SaveSystem
             foreach (SaveVariableBase variable in data.SaveVariables)
             {
                 if (variable == null) { continue; }
-                if(string.IsNullOrEmpty(variable.GetPath())) { continue; }
+                if (string.IsNullOrEmpty(variable.GetPath())) { continue; }
 
                 saved[variable.GetPath()] = variable;
             }
@@ -190,6 +206,38 @@ namespace Zirael.SaveSystem
             return $"{GetID()}/{saveComp.GetType().Name}[{index}]/{variable.GetName()}";
         }
 
+        #region ID
+        /// <summary>
+        /// Gives spawned (or cloned) objects their own ID
+        /// </summary>
+        void EnsureRuntimeID()
+        {
+            string id = GetID();
+            bool taken = !string.IsNullOrEmpty(id) && alive.Any(e => e != this && e.ID == id);
+
+            if (string.IsNullOrEmpty(id))
+            {
+                uniqueID = Guid.NewGuid().ToString("N");
+            }
+            else if (taken && !(useStaticID && !string.IsNullOrWhiteSpace(staticID)))
+            {
+                uniqueID = Guid.NewGuid().ToString("N");
+            }
+            else if (taken)
+            {
+                Debug.LogWarning($"Duplicate static ID '{id}' on GameEntity '{name}'.", this);
+            }
+        }
+
+        /// <summary>
+        /// Restore a saved ID on a respawned object. Call right after Instantiate, before LoadState.
+        /// </summary>
+        public void SetID(string id)
+        {
+            useStaticID = false;
+            uniqueID = id;
+        }
+
         string GetID()
         {
             if (useStaticID && !string.IsNullOrWhiteSpace(staticID))
@@ -199,8 +247,9 @@ namespace Zirael.SaveSystem
 
             return uniqueID;
         }
+        #endregion
 
-        // GetComponents/FindObjectsByType are not running in builds, used for caching
+        // component list and scene IDs are prepared in the editor and serialized
         #region EDITOR_ONLY 
 #if UNITY_EDITOR
         void Reset() => FindSaveComponents();
@@ -222,14 +271,28 @@ namespace Zirael.SaveSystem
             if (found.SequenceEqual(saveComponents)) return;
 
             saveComponents = found;
+            _saveables = null;
+            MarkDirty();
+        }
+
+        // SetDirty alone does not reliably keep changes made to prefab instances
+        void MarkDirty()
+        {
             EditorUtility.SetDirty(this);
+            if (PrefabUtility.IsPartOfPrefabInstance(this))
+            {
+                PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+            }
         }
 
         void UpdateID()
         {
-            if (PrefabUtility.IsPartOfPrefabAsset(this))
+            if (Application.isPlaying) { return; }
+
+            // prefab assets and Prefab Mode must not store an ID, or every instance inherits it
+            if (PrefabUtility.IsPartOfPrefabAsset(this) || PrefabStageUtility.GetPrefabStage(gameObject) != null)
             {
-                if (!string.IsNullOrEmpty(uniqueID)) { uniqueID = ""; EditorUtility.SetDirty(this); }
+                if (!string.IsNullOrEmpty(uniqueID)) { uniqueID = ""; MarkDirty(); }
                 return;
             }
 
@@ -241,7 +304,7 @@ namespace Zirael.SaveSystem
                     if (staticID != trimmed)
                     {
                         staticID = trimmed;
-                        EditorUtility.SetDirty(this);
+                        MarkDirty();
                     }
 
                     if (HasDuplicate(trimmed))
@@ -257,8 +320,8 @@ namespace Zirael.SaveSystem
             if (lock_ID) { return; }
             if (string.IsNullOrEmpty(uniqueID) || reset_ID || HasDuplicate(uniqueID))
             {
-                uniqueID = System.Guid.NewGuid().ToString("N");
-                EditorUtility.SetDirty(this);
+                uniqueID = Guid.NewGuid().ToString("N");
+                MarkDirty();
             }
             reset_ID = false;
         }

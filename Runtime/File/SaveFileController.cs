@@ -13,7 +13,7 @@ namespace Zirael.SaveSystem
 
         readonly SaveSerializator _serializator;
 
-        public SaveFileController(SaveSerializator serializator)
+        internal SaveFileController(SaveSerializator serializator)
         {
             _serializator = serializator;
         }

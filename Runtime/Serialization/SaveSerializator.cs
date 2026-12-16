@@ -41,7 +41,7 @@ namespace Zirael.SaveSystem
         /// swap with the real file, 
         /// keep the previous version as .bak.
         /// </summary>
-        public bool WriteDataToFile(List<SaveData> allData, string fileName)
+        internal bool WriteDataToFile(List<SaveData> allData, string fileName)
         {
             string path = GetPath(fileName);
             string tmp = path + TempExt;
@@ -76,7 +76,7 @@ namespace Zirael.SaveSystem
             }
         }
 
-        public List<SaveData> ReadDataFromFile(string fileName)
+        internal List<SaveData> ReadDataFromFile(string fileName)
         {
             string path = GetPath(fileName);
 

@@ -5,7 +5,7 @@ namespace Zirael.SaveSystem
     /// <summary>
     /// Ramka danych z entity ID
     /// </summary>
-    public struct SaveData
+    internal struct SaveData
     {
         public string GameEntityID { get; set; }
         public List<SaveVariableBase> SaveVariables { get; set; }
